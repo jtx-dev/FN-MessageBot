@@ -8,6 +8,13 @@ import type {
   MemberSummary,
 } from './discord.ts';
 import type { Asset, MessageDraft } from './message.ts';
+import type {
+  NewTemplate,
+  RenameTemplate,
+  SaveTemplate,
+  TemplateSummary,
+  TransferResult,
+} from './templates.ts';
 import type { SendRequest, SendResult } from './sending.ts';
 
 /** Kept free of runtime dependencies because the sandboxed preload imports it. */
@@ -28,6 +35,15 @@ export const IPC = {
   saveDraft: 'draft:save',
   addAsset: 'assets:add',
   sendMessage: 'message:send',
+  listTemplates: 'templates:list',
+  getTemplate: 'templates:get',
+  createTemplate: 'templates:create',
+  renameTemplate: 'templates:rename',
+  saveTemplate: 'templates:save',
+  duplicateTemplate: 'templates:duplicate',
+  deleteTemplate: 'templates:delete',
+  exportTemplates: 'templates:export',
+  importTemplates: 'templates:import',
 } as const;
 
 /** Messages pushed from the main process. */
@@ -54,6 +70,16 @@ export interface AppApi {
   loadDraft(): Promise<MessageDraft | null>;
   saveDraft(draft: MessageDraft): Promise<void>;
   sendMessage(request: SendRequest): Promise<SendResult>;
+  listTemplates(): Promise<TemplateSummary[]>;
+  getTemplate(id: string): Promise<NewTemplate | null>;
+  /** Returns the ID of the new template. */
+  createTemplate(template: NewTemplate): Promise<string>;
+  renameTemplate(change: RenameTemplate): Promise<void>;
+  saveTemplate(change: SaveTemplate): Promise<void>;
+  duplicateTemplate(id: string): Promise<void>;
+  deleteTemplate(id: string): Promise<void>;
+  exportTemplates(ids: string[]): Promise<TransferResult>;
+  importTemplates(): Promise<TransferResult>;
   addAsset(file: { name: string; data: Uint8Array }): Promise<Asset>;
   onConnectionChange(listener: (state: ConnectionState) => void): () => void;
   onCatalogChange(listener: () => void): () => void;

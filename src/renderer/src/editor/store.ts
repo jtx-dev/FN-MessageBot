@@ -1,20 +1,32 @@
 import { create } from 'zustand';
-import { emptyDraft, type MessageDraft } from '../../../shared/message.ts';
+import { emptyDraft, isDraftEmpty, type MessageDraft } from '../../../shared/message.ts';
 
 const SAVE_DELAY_MS = 400;
+
+export interface LinkedTemplate {
+  id: string;
+  name: string;
+}
 
 interface EditorState {
   /** Undefined until the saved draft is loaded. */
   draft: MessageDraft | undefined;
   saveFailed: boolean;
   /** The draft before the last removal, so it can be undone. */
-  removed: { label: string; previous: MessageDraft } | undefined;
+  removed:
+    { label: string; previous: MessageDraft; template: LinkedTemplate | undefined } | undefined;
+  /** The template that was opened, so it can be saved again. */
+  template: LinkedTemplate | undefined;
+  setTemplate: (template: LinkedTemplate | undefined) => void;
+  openTemplate: (template: LinkedTemplate, draft: MessageDraft) => Promise<void>;
   /** Where the message goes. Not saved, so each session starts with a deliberate choice. */
   channelId: string | undefined;
   setChannelId: (id: string) => void;
   load: () => Promise<void>;
   update: (change: (draft: MessageDraft) => MessageDraft) => void;
   remove: (label: string, change: (draft: MessageDraft) => MessageDraft) => void;
+  /** Empties the message and forgets its template. */
+  clear: () => void;
   undoRemoval: () => void;
 }
 
@@ -46,6 +58,25 @@ export const useEditor = create<EditorState>((set, get) => {
     draft: undefined,
     saveFailed: false,
     removed: undefined,
+    template: undefined,
+    setTemplate: (template) => {
+      set({ template });
+    },
+    openTemplate: async (template, draft) => {
+      await get().load();
+      const { draft: previous, template: before } = get();
+      apply(
+        draft,
+        previous && !isDraftEmpty(previous)
+          ? { label: 'Plantilla abierta', previous, template: before }
+          : undefined,
+      );
+      set({ template });
+    },
+    clear: () => {
+      get().remove('Mensaje vaciado', emptyDraft);
+      set({ template: undefined });
+    },
     channelId: undefined,
     setChannelId: (channelId) => {
       set({ channelId });
@@ -61,11 +92,13 @@ export const useEditor = create<EditorState>((set, get) => {
     },
     remove: (label, change) => {
       const { draft } = get();
-      if (draft) apply(change(draft), { label, previous: draft });
+      if (draft) apply(change(draft), { label, previous: draft, template: get().template });
     },
     undoRemoval: () => {
       const { removed } = get();
-      if (removed) apply(removed.previous);
+      if (!removed) return;
+      apply(removed.previous);
+      set({ template: removed.template });
     },
   };
 });

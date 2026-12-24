@@ -4,6 +4,15 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-24
+
+### Añadido
+
+- Plantillas con carpetas y búsqueda, que se pueden renombrar, duplicar y eliminar.
+- Guardado del mensaje como plantilla nueva o sobre la que está abierta.
+- Exportación e importación en un único archivo con las imágenes incluidas.
+- Tres plantillas de ejemplo: anuncio, torneo y recordatorio.
+
 ## [0.3.0] - 2026-12-24
 
 ### Añadido
