@@ -1,0 +1,46 @@
+{
+  "name": "fn-messagebot",
+  "version": "0.0.0",
+  "private": true,
+  "description": "App de escritorio para componer, enviar y programar mensajes de Discord",
+  "license": "MIT",
+  "author": "jtx-dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jtx-dev/FN-MessageBot.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:secrets": "node scripts/check-secrets.ts --all",
+    "check:history": "node scripts/check-attribution.ts --history"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs}": [
+      "eslint --max-warnings=0",
+      "prettier --check"
+    ],
+    "*.{json,md,yml,yaml,css,html}": "prettier --check"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}
