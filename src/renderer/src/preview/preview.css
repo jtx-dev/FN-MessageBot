@@ -1,0 +1,308 @@
+/* Approximates how Discord renders a message. Colours are independent of the app theme. */
+.dc {
+  --dc-bg: #1a1a1e;
+  --dc-text: #dfe0e2;
+  --dc-strong: #fbfbfb;
+  --dc-muted: #94959c;
+  --dc-embed: #242429;
+  --dc-border: #38383f;
+  --dc-code: #27272d;
+  --dc-link: #7aa5f8;
+  --dc-mention-bg: #5865f24d;
+  --dc-mention: #a9bbff;
+  --dc-spoiler: #46464f;
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background: var(--dc-bg);
+  color: var(--dc-text);
+  font-size: 1rem;
+  line-height: 1.375;
+  overflow-wrap: anywhere;
+}
+.dc-light {
+  --dc-bg: #ffffff;
+  --dc-text: #313338;
+  --dc-strong: #060607;
+  --dc-muted: #5c5e66;
+  --dc-embed: #f7f7f8;
+  --dc-border: #d9dade;
+  --dc-code: #ececef;
+  --dc-link: #0067d6;
+  --dc-mention-bg: #5865f226;
+  --dc-mention: #3c45a5;
+  --dc-spoiler: #c4c6cc;
+}
+.dc-empty {
+  color: var(--dc-muted);
+}
+.dc a {
+  color: var(--dc-link);
+}
+.dc a:hover {
+  text-decoration: underline;
+}
+.dc-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--dc-border);
+  color: var(--dc-strong);
+  font-weight: 600;
+}
+.dc-message {
+  min-width: 0;
+  flex: 1;
+}
+.dc-header {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.dc-header strong {
+  color: var(--dc-strong);
+  font-weight: 600;
+}
+.dc-header time {
+  color: var(--dc-muted);
+  font-size: 0.75rem;
+}
+.dc-app {
+  padding: 0 0.3rem;
+  border-radius: 0.25rem;
+  background: #5865f2;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+.dc-markdown {
+  white-space: pre-wrap;
+}
+.dc-markdown strong {
+  font-weight: 700;
+}
+.dc-h1,
+.dc-h2,
+.dc-h3 {
+  margin: 0.5rem 0 0.25rem;
+  color: var(--dc-strong);
+  font-weight: 700;
+}
+.dc-h1 {
+  font-size: 1.5rem;
+}
+.dc-h2 {
+  font-size: 1.25rem;
+}
+.dc-h3 {
+  font-size: 1rem;
+}
+.dc-subtext {
+  color: var(--dc-muted);
+  font-size: 0.8125rem;
+}
+.dc-item {
+  display: flex;
+  gap: 0.5rem;
+}
+.dc blockquote {
+  padding-left: 0.75rem;
+  border-left: 4px solid var(--dc-border);
+}
+.dc-code,
+.dc-pre {
+  border-radius: 0.25rem;
+  background: var(--dc-code);
+  font-family: Consolas, monospace;
+  font-size: 0.875rem;
+}
+.dc-code {
+  padding: 0.1rem 0.25rem;
+}
+.dc-pre {
+  margin: 0.25rem 0;
+  padding: 0.5rem;
+  border: 1px solid var(--dc-border);
+  white-space: pre-wrap;
+}
+.dc-mention {
+  padding: 0 0.125rem;
+  border-radius: 0.2rem;
+  background: var(--dc-mention-bg);
+  color: var(--dc-mention);
+  font-weight: 500;
+}
+.dc-time {
+  padding: 0 0.125rem;
+  border-radius: 0.2rem;
+  background: var(--dc-code);
+}
+.dc-emoji {
+  display: inline-block;
+  width: 1.375em;
+  height: 1.375em;
+  object-fit: contain;
+  vertical-align: bottom;
+}
+.dc-spoiler {
+  border-radius: 0.25rem;
+  background: var(--dc-spoiler);
+  text-align: left;
+}
+.dc-spoiler > span {
+  visibility: hidden;
+}
+.dc-spoiler.dc-shown {
+  background: var(--dc-code);
+}
+.dc-hidden-file {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+.dc-hidden-file:not(.dc-shown) > span {
+  display: block;
+  filter: blur(2.5rem);
+}
+.dc-hidden-file:not(.dc-shown)::after {
+  content: 'SPOILER';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  background: #000000b3;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  translate: -50% -50%;
+}
+.dc-embed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  width: fit-content;
+  max-width: 32rem;
+  margin-top: 0.375rem;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--dc-border);
+  border-left-width: 4px;
+  border-radius: 0.25rem;
+  background: var(--dc-embed);
+  font-size: 0.875rem;
+}
+.dc-embed-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.dc-author,
+.dc-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.dc-author {
+  color: var(--dc-strong);
+  font-weight: 600;
+}
+.dc-author a {
+  color: inherit;
+}
+.dc-author img {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.dc-title {
+  color: var(--dc-strong);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.dc-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.dc-field {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.dc-field.dc-inline {
+  flex: 1 0 30%;
+}
+.dc-field-name {
+  color: var(--dc-strong);
+  font-weight: 600;
+}
+.dc-thumbnail {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 0.25rem;
+  object-fit: contain;
+}
+.dc-image {
+  grid-column: 1 / -1;
+  max-height: 20rem;
+  margin-top: 1rem;
+  border-radius: 0.25rem;
+}
+.dc-footer {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+  color: var(--dc-muted);
+  font-size: 0.75rem;
+}
+.dc-footer img {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.dc-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+.dc-attachments img {
+  max-width: 100%;
+  max-height: 20rem;
+  border-radius: 0.5rem;
+}
+.dc-file {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--dc-border);
+  border-radius: 0.5rem;
+  background: var(--dc-embed);
+}
+.dc-file small {
+  color: var(--dc-muted);
+}
+.dc-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.dc-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--dc-border);
+  border-radius: 0.5rem;
+  background: var(--dc-embed);
+  color: var(--dc-strong);
+  font-size: 0.875rem;
+  font-weight: 500;
+}

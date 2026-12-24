@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo, Theme } from '../../shared/app.ts';
 import { ConnectionStatus } from './connection/ConnectionStatus.tsx';
-import { useConnection } from './connection/useConnection.ts';
+import { useCatalog, useConnection } from './connection/useConnection.ts';
 import { ConnectionSettings } from './views/ConnectionSettings.tsx';
+import { EditorView } from './views/EditorView.tsx';
 import { PendingView } from './views/PendingView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
 import { SetupView } from './views/SetupView.tsx';
@@ -16,6 +17,8 @@ export function App() {
   const [error, setError] = useState<string>();
   const connection = useConnection();
   const { state, destination } = connection;
+  const guildId = destination?.guildId ?? '';
+  const catalog = useCatalog(guildId, connection.revision);
 
   useEffect(() => {
     window.api.getAppInfo().then(setInfo, () => {
@@ -67,20 +70,31 @@ export function App() {
           <ConnectionStatus state={state} />
         </div>
       </nav>
-      <main className="min-w-0 flex-1 overflow-y-auto p-8">
-        <h1 className="mb-6 text-2xl font-semibold">{section}</h1>
-        {error && (
-          <p role="alert" className="mb-6 text-danger">
-            {error}
-          </p>
-        )}
-        {section === 'Ajustes' ? (
-          <div className="flex max-w-xl flex-col gap-10">
-            <ConnectionSettings state={state} connection={connection} />
-            <SettingsView info={info} onThemeChange={(next) => void changeTheme(next)} />
-          </div>
+      <main className="min-w-0 flex-1 overflow-y-auto">
+        {section === 'Editor' ? (
+          <EditorView
+            key={guildId}
+            guildId={guildId}
+            catalog={catalog}
+            botName={state.status === 'connected' ? state.botName : 'Tu bot'}
+          />
         ) : (
-          <PendingView />
+          <div className="p-8">
+            <h1 className="mb-6 text-2xl font-semibold">{section}</h1>
+            {error && (
+              <p role="alert" className="mb-6 text-danger">
+                {error}
+              </p>
+            )}
+            {section === 'Ajustes' ? (
+              <div className="flex max-w-xl flex-col gap-10">
+                <ConnectionSettings state={state} connection={connection} />
+                <SettingsView info={info} onThemeChange={(next) => void changeTheme(next)} />
+              </div>
+            ) : (
+              <PendingView />
+            )}
+          </div>
         )}
       </main>
     </div>
