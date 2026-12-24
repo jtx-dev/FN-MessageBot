@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo, Theme } from '../../shared/app.ts';
+import { ConnectionStatus } from './connection/ConnectionStatus.tsx';
+import { useConnection } from './connection/useConnection.ts';
+import { ConnectionSettings } from './views/ConnectionSettings.tsx';
 import { PendingView } from './views/PendingView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
+import { SetupView } from './views/SetupView.tsx';
 
 const SECTIONS = ['Editor', 'Plantillas', 'Programados', 'Historial', 'Ajustes'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -10,6 +14,8 @@ export function App() {
   const [section, setSection] = useState<Section>('Editor');
   const [info, setInfo] = useState<AppInfo>();
   const [error, setError] = useState<string>();
+  const connection = useConnection();
+  const { state, destination } = connection;
 
   useEffect(() => {
     window.api.getAppInfo().then(setInfo, () => {
@@ -32,6 +38,11 @@ export function App() {
     }
   }
 
+  if (!state || destination === undefined) return null;
+  if (state.status === 'no-token' || (state.status === 'connected' && !destination)) {
+    return <SetupView state={state} connection={connection} />;
+  }
+
   return (
     <div className="flex h-screen">
       <nav
@@ -52,6 +63,9 @@ export function App() {
             {name}
           </button>
         ))}
+        <div className="mt-auto border-t border-line px-3 pt-4 pb-2">
+          <ConnectionStatus state={state} />
+        </div>
       </nav>
       <main className="min-w-0 flex-1 overflow-y-auto p-8">
         <h1 className="mb-6 text-2xl font-semibold">{section}</h1>
@@ -61,7 +75,10 @@ export function App() {
           </p>
         )}
         {section === 'Ajustes' ? (
-          <SettingsView info={info} onThemeChange={(next) => void changeTheme(next)} />
+          <div className="flex max-w-xl flex-col gap-10">
+            <ConnectionSettings state={state} connection={connection} />
+            <SettingsView info={info} onThemeChange={(next) => void changeTheme(next)} />
+          </div>
         ) : (
           <PendingView />
         )}

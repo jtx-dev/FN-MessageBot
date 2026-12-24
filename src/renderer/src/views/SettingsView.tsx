@@ -14,7 +14,7 @@ export function SettingsView({ info, onThemeChange }: Props) {
   if (!info) return <p className="text-muted">Cargando…</p>;
 
   return (
-    <div className="flex max-w-xl flex-col gap-8">
+    <div className="flex flex-col gap-10">
       <fieldset>
         <legend className="mb-3 font-semibold">Tema</legend>
         <div className="flex gap-6">

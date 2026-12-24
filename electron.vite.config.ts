@@ -5,7 +5,11 @@ import { defineConfig } from 'electron-vite';
 export default defineConfig({
   main: {
     // Everything is bundled, so the package ships without node_modules.
-    build: { externalizeDeps: false },
+    build: {
+      externalizeDeps: false,
+      // Optional accelerators of discord.js: not installed, and it works without them.
+      rolldownOptions: { external: ['zlib-sync', 'bufferutil', 'utf-8-validate'] },
+    },
   },
   preload: {
     build: {

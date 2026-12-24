@@ -8,6 +8,7 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-danger: var(--danger);
+  --color-success: var(--success);
   --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -20,6 +21,7 @@
   --muted: #a4acb9;
   --accent: #e8b54a;
   --danger: #ff9a8f;
+  --success: #5ecb8b;
 }
 
 :root[data-theme='light'] {
@@ -31,6 +33,7 @@
   --muted: #586172;
   --accent: #855800;
   --danger: #b3261e;
+  --success: #1d7a46;
 }
 
 body {

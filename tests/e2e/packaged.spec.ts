@@ -22,8 +22,11 @@ test('the packaged app opens and uses node:sqlite', async () => {
     if (!page) throw new Error('No window');
 
     expect(page.url()).toBe('app://bundle/');
-    await page.getByRole('button', { name: 'Ajustes' }).click();
-    await expect(page.getByText(/SQLite \d+\.\d+.*esquema 1/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Conecta tu bot' })).toBeVisible();
+    expect(await page.evaluate('window.api.getAppInfo()')).toMatchObject({
+      sqliteVersion: expect.stringMatching(/^\d+\.\d+/),
+      schemaVersion: 1,
+    });
     await page.screenshot({ path: 'test-results/packaged.png' });
     expect(existsSync(join(userData, 'fn-messagebot.db'))).toBe(true);
     await page.close();

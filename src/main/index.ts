@@ -1,10 +1,24 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { app, dialog, Menu, net, protocol, session, type BrowserWindow } from 'electron';
+import {
+  app,
+  dialog,
+  Menu,
+  net,
+  powerMonitor,
+  protocol,
+  safeStorage,
+  session,
+  type BrowserWindow,
+} from 'electron';
 import { z } from 'zod';
 import { themeSchema, type AppInfo } from '../shared/app.ts';
-import { IPC } from '../shared/ipc.ts';
+import { destinationSchema, snowflakeSchema } from '../shared/discord.ts';
+import { IPC, PUSH } from '../shared/ipc.ts';
+import { ConnectionManager } from './discord/connection.ts';
+import { createGateway } from './discord/gateway.ts';
 import { createHandle } from './ipc/register.ts';
+import { createLogger } from './logger.ts';
 import {
   APP_ORIGIN,
   APP_SCHEME,
@@ -14,12 +28,16 @@ import {
 } from './security.ts';
 import { openDatabase, schemaVersion, sqliteVersion } from './storage/database.ts';
 import { SettingsStore } from './storage/settings.ts';
+import { TokenVault } from './storage/token-vault.ts';
 import { createMainWindow } from './window.ts';
 
 // The development server is never honoured in a packaged build.
 const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
 const startUrl = devUrl ?? `${APP_ORIGIN}/`;
 const trustedOrigin = devUrl ? new URL(devUrl).origin : APP_ORIGIN;
+
+// Lets the tests replace Discord with a local server. Ignored in a packaged build.
+const discordApiUrl = app.isPackaged ? undefined : process.env['FN_DISCORD_API'];
 
 let mainWindow: BrowserWindow | undefined;
 
@@ -40,12 +58,36 @@ function serveBundledFiles(): void {
   });
 }
 
+function push(channel: string, payload?: unknown): void {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
+}
+
 function start(): void {
-  const db = openDatabase(join(app.getPath('userData'), 'fn-messagebot.db'));
+  const userData = app.getPath('userData');
+  const db = openDatabase(join(userData, 'fn-messagebot.db'));
+  const settings = new SettingsStore(db);
+  let catalogTimer: NodeJS.Timeout | undefined;
+  const connection = new ConnectionManager({
+    createGateway: (events) => createGateway(events, discordApiUrl),
+    vault: new TokenVault(join(userData, 'token.bin'), safeStorage),
+    log: createLogger(join(userData, 'fn-messagebot.log')),
+    onStateChange: (state) => {
+      push(PUSH.connection, state);
+    },
+    // Discord sends these in bursts, for example when channels are reordered.
+    onCatalogChange: () => {
+      clearTimeout(catalogTimer);
+      catalogTimer = setTimeout(() => {
+        push(PUSH.catalog);
+      }, 200);
+    },
+  });
   app.on('will-quit', () => {
+    clearTimeout(catalogTimer);
+    connection.stop();
     db.close();
   });
-  const settings = new SettingsStore(db);
+  powerMonitor.on('resume', () => void connection.retry());
 
   const handle = createHandle(trustedOrigin);
   handle(IPC.getAppInfo, z.undefined(), (): AppInfo => ({
@@ -58,6 +100,23 @@ function start(): void {
     settings.setTheme(theme);
   });
 
+  handle(IPC.getDestination, z.undefined(), () => settings.getDestination());
+  handle(IPC.setDestination, destinationSchema, (destination) => {
+    const catalog = connection.getCatalog(destination.guildId);
+    if (!catalog?.channels.some(({ id }) => id === destination.testChannelId)) {
+      throw new Error('El canal no pertenece al servidor elegido.');
+    }
+    settings.setDestination(destination);
+  });
+  handle(IPC.getConnection, z.undefined(), () => connection.state);
+  handle(IPC.connect, z.string().max(300), (token) => connection.connect(token));
+  handle(IPC.retryConnection, z.undefined(), () => connection.retry());
+  handle(IPC.forgetToken, z.undefined(), () => {
+    connection.forgetToken();
+  });
+  handle(IPC.listGuilds, z.undefined(), () => connection.listGuilds());
+  handle(IPC.getCatalog, snowflakeSchema, (guildId) => connection.getCatalog(guildId));
+
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
     callback(false);
@@ -65,6 +124,7 @@ function start(): void {
   if (!devUrl) serveBundledFiles();
   if (app.isPackaged) Menu.setApplicationMenu(null);
   mainWindow = createMainWindow(startUrl, trustedOrigin, settings.getTheme());
+  void connection.start();
 }
 
 protocol.registerSchemesAsPrivileged([
