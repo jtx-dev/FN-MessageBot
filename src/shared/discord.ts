@@ -34,6 +34,8 @@ export interface ChannelSummary {
   /** Category for channels, parent channel for threads. */
   parentName: string | null;
   missingPermissions: ChannelPermission[];
+  /** Needed for @everyone, @here and the roles that are not mentionable. */
+  canMentionEveryone: boolean;
 }
 
 export interface RoleSummary {

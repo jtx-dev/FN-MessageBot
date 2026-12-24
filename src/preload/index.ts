@@ -32,6 +32,7 @@ const api: AppApi = {
   loadDraft: invoke('loadDraft'),
   saveDraft: invoke('saveDraft'),
   addAsset: invoke('addAsset'),
+  sendMessage: invoke('sendMessage'),
   onConnectionChange: (listener) => subscribe(PUSH.connection, listener),
   onCatalogChange: (listener) => subscribe(PUSH.catalog, listener),
 };

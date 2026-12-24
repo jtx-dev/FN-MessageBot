@@ -33,6 +33,7 @@ function createManager() {
         getCatalog: () => null,
         searchMembers: () => Promise.reject(new GatewayError('discord-error', 'HTTP 403')),
         getMember: () => Promise.resolve(null),
+        post: () => Promise.resolve('1'),
       };
     },
   });

@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
 
@@ -112,12 +112,22 @@ const MEMBER = {
   flags: 0,
 };
 
+export interface PostedMessage {
+  id: string;
+  channelId: string;
+  body: Record<string, unknown> & { nonce?: string };
+  files: { name: string; size: number }[];
+}
+
 /** Just enough of Discord's REST API and gateway to exercise the real client. */
 export class FakeDiscord {
   readonly validTokens = new Set([VALID_TOKEN]);
   /** When set, every REST request answers with this status. */
   failWith: number | undefined;
   denyMemberSearch = false;
+  readonly messages: PostedMessage[] = [];
+  /** Outcomes of the next posts: an error, or `drop` to publish and cut the connection. */
+  readonly postOutcomes: ({ status: number; code: number } | 'drop')[] = [];
   readonly #http: Server;
   readonly #sockets: WebSocketServer;
   #port = 0;
@@ -136,6 +146,15 @@ export class FakeDiscord {
           url: this.#gatewayUrl,
           shards: 1,
           session_start_limit: { total: 1000, remaining: 999, reset_after: 0, max_concurrency: 1 },
+        });
+      } else if (request.method === 'POST' && request.url?.endsWith('/messages')) {
+        void this.#receive(request).then((message) => {
+          const outcome = this.postOutcomes.shift();
+          if (outcome === 'drop') {
+            this.#publish(message);
+            request.socket.destroy();
+          } else if (outcome) reply(outcome.status, { message: 'Fallo', code: outcome.code });
+          else reply(200, { id: this.#publish(message).id });
         });
       } else if (request.url?.includes('/members/search')) {
         const query = new URL(request.url, this.apiUrl).searchParams.get('query') ?? '';
@@ -181,6 +200,36 @@ export class FakeDiscord {
 
   renameGuild(name: string): void {
     this.dispatch('GUILD_UPDATE', { ...guild(), name });
+  }
+
+  async #receive(request: IncomingMessage): Promise<Omit<PostedMessage, 'id'>> {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const channelId = request.url?.split('/').at(-2) ?? '';
+    const type = request.headers['content-type'] ?? '';
+    const data = Buffer.concat(chunks);
+    if (!type.startsWith('multipart/')) {
+      return { channelId, body: JSON.parse(data.toString()) as PostedMessage['body'], files: [] };
+    }
+    const form = await new Response(data, { headers: { 'Content-Type': type } }).formData();
+    const files = [...form.values()].filter((value) => typeof value !== 'string');
+    return {
+      channelId,
+      body: JSON.parse(form.get('payload_json') as string) as PostedMessage['body'],
+      files: files.map(({ name, size }) => ({ name, size })),
+    };
+  }
+
+  /** Like Discord with `enforce_nonce`: a repeated nonce returns the first message. */
+  #publish(message: Omit<PostedMessage, 'id'>): PostedMessage {
+    const repeated = this.messages.find(({ body }) => body.nonce === message.body.nonce);
+    if (repeated) return repeated;
+    const published = {
+      ...message,
+      id: String(800000000000000001n + BigInt(this.messages.length)),
+    };
+    this.messages.push(published);
+    return published;
   }
 
   #sequence = 0;
