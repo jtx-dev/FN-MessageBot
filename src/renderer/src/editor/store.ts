@@ -9,6 +9,9 @@ interface EditorState {
   saveFailed: boolean;
   /** The draft before the last removal, so it can be undone. */
   removed: { label: string; previous: MessageDraft } | undefined;
+  /** Where the message goes. Not saved, so each session starts with a deliberate choice. */
+  channelId: string | undefined;
+  setChannelId: (id: string) => void;
   load: () => Promise<void>;
   update: (change: (draft: MessageDraft) => MessageDraft) => void;
   remove: (label: string, change: (draft: MessageDraft) => MessageDraft) => void;
@@ -43,6 +46,10 @@ export const useEditor = create<EditorState>((set, get) => {
     draft: undefined,
     saveFailed: false,
     removed: undefined,
+    channelId: undefined,
+    setChannelId: (channelId) => {
+      set({ channelId });
+    },
     load: async () => {
       if (get().draft) return;
       const saved = await window.api.loadDraft().catch(() => null);

@@ -41,6 +41,7 @@ test('isolates the renderer and rejects invalid input', async ({ driver }) => {
       'loadDraft',
       'saveDraft',
       'addAsset',
+      'sendMessage',
       'onConnectionChange',
       'onCatalogChange',
     ],

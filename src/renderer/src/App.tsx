@@ -74,7 +74,8 @@ export function App() {
         {section === 'Editor' ? (
           <EditorView
             key={guildId}
-            guildId={guildId}
+            destination={destination}
+            connected={state.status === 'connected'}
             catalog={catalog}
             botName={state.status === 'connected' ? state.botName : 'Tu bot'}
           />
