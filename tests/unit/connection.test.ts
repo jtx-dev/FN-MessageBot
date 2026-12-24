@@ -31,6 +31,8 @@ function createManager() {
         destroy,
         listGuilds: () => [],
         getCatalog: () => null,
+        searchMembers: () => Promise.reject(new GatewayError('discord-error', 'HTTP 403')),
+        getMember: () => Promise.resolve(null),
       };
     },
   });
@@ -146,6 +148,13 @@ describe('ConnectionManager', () => {
     expect(clear).toHaveBeenCalledOnce();
     expect(gateways).toHaveLength(1);
     expect(manager.state).toEqual({ status: 'no-token', unreadable: false });
+  });
+
+  it('returns null when Discord refuses the member search', async () => {
+    const manager = createManager();
+    expect(await manager.searchMembers('1', 'ana')).toBeNull();
+    await manager.start();
+    expect(await manager.searchMembers('1', 'ana')).toBeNull();
   });
 
   it('never logs the token', async () => {

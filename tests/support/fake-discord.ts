@@ -14,6 +14,8 @@ export const CHANNELS = {
   thread: '300000000000000006',
 };
 export const ROLE_ID = '400000000000000001';
+export const EMOJI_ID = '600000000000000001';
+export const MEMBER_ID = '700000000000000001';
 const BOT_ROLE_ID = '400000000000000002';
 
 // View, send, embed, attach, history and send in threads.
@@ -51,7 +53,7 @@ function guild() {
     member_count: 1,
     large: false,
     features: [],
-    emojis: [],
+    emojis: [{ id: EMOJI_ID, name: 'zenshin', animated: false, available: true, roles: [] }],
     stickers: [],
     presences: [],
     voice_states: [],
@@ -102,11 +104,20 @@ function guild() {
   };
 }
 
+const MEMBER = {
+  user: { id: MEMBER_ID, username: 'ana', discriminator: '0', avatar: null },
+  nick: 'Ana TFT',
+  roles: [],
+  joined_at: '2026-01-01T00:00:00.000Z',
+  flags: 0,
+};
+
 /** Just enough of Discord's REST API and gateway to exercise the real client. */
 export class FakeDiscord {
   readonly validTokens = new Set([VALID_TOKEN]);
   /** When set, every REST request answers with this status. */
   failWith: number | undefined;
+  denyMemberSearch = false;
   readonly #http: Server;
   readonly #sockets: WebSocketServer;
   #port = 0;
@@ -126,6 +137,12 @@ export class FakeDiscord {
           shards: 1,
           session_start_limit: { total: 1000, remaining: 999, reset_after: 0, max_concurrency: 1 },
         });
+      } else if (request.url?.includes('/members/search')) {
+        const query = new URL(request.url, this.apiUrl).searchParams.get('query') ?? '';
+        if (this.denyMemberSearch) reply(403, { message: 'Missing Access', code: 50001 });
+        else reply(200, 'ana'.startsWith(query.toLowerCase()) ? [MEMBER] : []);
+      } else if (request.url?.endsWith(`/members/${MEMBER_ID}`)) {
+        reply(200, MEMBER);
       } else reply(404, { message: 'Unknown', code: 0 });
     });
     this.#sockets = new WebSocketServer({ server: this.#http });

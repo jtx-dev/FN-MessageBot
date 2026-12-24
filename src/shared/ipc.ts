@@ -5,7 +5,9 @@ import type {
   Destination,
   GuildCatalog,
   GuildSummary,
+  MemberSummary,
 } from './discord.ts';
+import type { Asset, MessageDraft } from './message.ts';
 
 /** Kept free of runtime dependencies because the sandboxed preload imports it. */
 export const IPC = {
@@ -19,6 +21,11 @@ export const IPC = {
   forgetToken: 'discord:forget-token',
   listGuilds: 'discord:list-guilds',
   getCatalog: 'discord:get-catalog',
+  searchMembers: 'discord:search-members',
+  getMember: 'discord:get-member',
+  loadDraft: 'draft:load',
+  saveDraft: 'draft:save',
+  addAsset: 'assets:add',
 } as const;
 
 /** Messages pushed from the main process. */
@@ -39,6 +46,12 @@ export interface AppApi {
   forgetToken(): Promise<void>;
   listGuilds(): Promise<GuildSummary[]>;
   getCatalog(guildId: string): Promise<GuildCatalog | null>;
+  /** Null means that Discord refused the search. */
+  searchMembers(input: { guildId: string; query: string }): Promise<MemberSummary[] | null>;
+  getMember(input: { guildId: string; userId: string }): Promise<MemberSummary | null>;
+  loadDraft(): Promise<MessageDraft | null>;
+  saveDraft(draft: MessageDraft): Promise<void>;
+  addAsset(file: { name: string; data: Uint8Array }): Promise<Asset>;
   onConnectionChange(listener: (state: ConnectionState) => void): () => void;
   onCatalogChange(listener: () => void): () => void;
 }

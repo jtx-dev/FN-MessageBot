@@ -27,6 +27,11 @@ const api: AppApi = {
   forgetToken: invoke('forgetToken'),
   listGuilds: invoke('listGuilds'),
   getCatalog: invoke('getCatalog'),
+  searchMembers: invoke('searchMembers'),
+  getMember: invoke('getMember'),
+  loadDraft: invoke('loadDraft'),
+  saveDraft: invoke('saveDraft'),
+  addAsset: invoke('addAsset'),
   onConnectionChange: (listener) => subscribe(PUSH.connection, listener),
   onCatalogChange: (listener) => subscribe(PUSH.catalog, listener),
 };
