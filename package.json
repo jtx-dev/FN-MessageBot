@@ -1,5 +1,6 @@
 {
   "name": "fn-messagebot",
+  "productName": "FN-MessageBot",
   "version": "0.0.0",
   "private": true,
   "description": "App de escritorio para componer, enviar y programar mensajes de Discord",
@@ -17,10 +18,16 @@
     "prepare": "husky",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc && tsc -p src/renderer",
     "test": "vitest run",
     "check:secrets": "node scripts/check-secrets.ts --all",
-    "check:history": "node scripts/check-attribution.ts --history"
+    "check:history": "node scripts/check-attribution.ts --history",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "test:e2e": "playwright test --project=app",
+    "test:packaged": "playwright test --project=packaged",
+    "package:dir": "electron-builder --win dir --publish never",
+    "package": "electron-builder --win --publish never"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
@@ -33,14 +40,29 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "husky": "9.1.7",
     "lint-staged": "17.7.1",
     "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2"
-  }
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "main": "out/main/index.js"
 }

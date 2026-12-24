@@ -46,3 +46,20 @@ jobs:
           node-version: 24
       - run: npm run check:secrets
       - run: npm run check:history
+
+  app:
+    name: App empaquetada
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install install-electron
+      - run: npm run build
+      - run: npm run test:e2e
+      - run: npm run package:dir
+      - run: npm run test:packaged

@@ -1,0 +1,12 @@
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 30_000,
+  workers: 2,
+  forbidOnly: !!process.env['CI'],
+  projects: [
+    { name: 'app', testMatch: 'app.spec.ts' },
+    { name: 'packaged', testMatch: 'packaged.spec.ts' },
+  ],
+});

@@ -14,3 +14,7 @@ coverage/
 # Archivos de trabajo locales
 .claude/settings.local.json
 PLAN_IMPLEMENTACION.md
+
+# Resultados de Playwright
+test-results/
+playwright-report/

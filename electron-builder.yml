@@ -1,0 +1,32 @@
+appId: dev.jtx.fn-messagebot
+productName: FN-MessageBot
+directories:
+  output: release
+files:
+  - out/**
+  - package.json
+  - '!node_modules/**'
+asar: true
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+win:
+  target: [nsis, portable]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  artifactName: FN-MessageBot-Setup-${version}.${ext}
+portable:
+  artifactName: FN-MessageBot-Portable-${version}.${ext}
+publish:
+  provider: github
+  owner: jtx-dev
+  repo: FN-MessageBot
+  releaseType: draft
