@@ -24,6 +24,13 @@ import { IPC, PUSH } from '../shared/ipc.ts';
 import { LIMITS } from '../shared/limits.ts';
 import { messageDraftSchema } from '../shared/message.ts';
 import { sendRequestSchema } from '../shared/sending.ts';
+import {
+  newTemplateSchema,
+  renameTemplateSchema,
+  saveTemplateSchema,
+  templateIdSchema,
+  type TransferResult,
+} from '../shared/templates.ts';
 import { ConnectionManager } from './discord/connection.ts';
 import { createGateway } from './discord/gateway.ts';
 import { MessageSender } from './discord/sender.ts';
@@ -43,6 +50,9 @@ import { openDatabase, schemaVersion, sqliteVersion } from './storage/database.t
 import { SentMessageStore } from './storage/sent-messages.ts';
 import { SettingsStore } from './storage/settings.ts';
 import { TokenVault } from './storage/token-vault.ts';
+import { TemplateStore } from './storage/templates.ts';
+import { exampleTemplates } from './templates/examples.ts';
+import { TemplateTransfer } from './templates/transfer.ts';
 import { createMainWindow } from './window.ts';
 
 // The development server is never honoured in a packaged build.
@@ -96,6 +106,9 @@ function start(): void {
   const assets = new AssetStore(join(userData, 'assets'), db);
   const sentMessages = new SentMessageStore(db);
   const log = createLogger(join(userData, 'fn-messagebot.log'));
+  const templates = new TemplateStore(db);
+  if (settings.claimExamples()) templates.createAll(exampleTemplates());
+  const transfer = new TemplateTransfer(templates, assets, log);
   let catalogTimer: NodeJS.Timeout | undefined;
   const connection = new ConnectionManager({
     createGateway: (events) => createGateway(events, discordApiUrl),
@@ -177,6 +190,29 @@ function start(): void {
   );
 
   handle(IPC.sendMessage, sendRequestSchema, (request) => sender.send(request));
+
+  handle(IPC.listTemplates, z.undefined(), () => templates.list());
+  handle(IPC.getTemplate, templateIdSchema, (id) => templates.get(id));
+  handle(IPC.createTemplate, newTemplateSchema, (template) => templates.create(template));
+  handle(IPC.renameTemplate, renameTemplateSchema, (change) => {
+    templates.rename(change);
+  });
+  handle(IPC.saveTemplate, saveTemplateSchema, (change) => {
+    templates.save(change);
+  });
+  handle(IPC.duplicateTemplate, templateIdSchema, (id) => {
+    templates.duplicate(id);
+  });
+  handle(IPC.deleteTemplate, templateIdSchema, (id) => {
+    templates.remove(id);
+  });
+  const cancelled: TransferResult = { status: 'cancelled' };
+  handle(IPC.exportTemplates, z.array(templateIdSchema).min(1).max(1000), (ids) =>
+    mainWindow ? transfer.export(mainWindow, ids) : cancelled,
+  );
+  handle(IPC.importTemplates, z.undefined(), () =>
+    mainWindow ? transfer.import(mainWindow) : cancelled,
+  );
 
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {

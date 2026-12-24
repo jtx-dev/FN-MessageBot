@@ -27,6 +27,13 @@ export class SettingsStore {
     this.#set('destination', JSON.stringify(destination));
   }
 
+  /** True only the first time, so deleted examples do not come back. */
+  claimExamples(): boolean {
+    if (this.#get('examples-added')) return false;
+    this.#set('examples-added', '1');
+    return true;
+  }
+
   #get(key: string): string | undefined {
     const row = this.#db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
     return row?.['value'] as string | undefined;

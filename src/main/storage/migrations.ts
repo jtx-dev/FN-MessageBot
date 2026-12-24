@@ -25,4 +25,12 @@ export const MIGRATIONS: readonly string[] = [
      sent_at INTEGER NOT NULL
    ) STRICT;
    CREATE INDEX sent_messages_by_date ON sent_messages (sent_at DESC);`,
+  `CREATE TABLE templates (
+     id TEXT PRIMARY KEY NOT NULL,
+     name TEXT NOT NULL,
+     folder TEXT NOT NULL,
+     draft TEXT NOT NULL,
+     excerpt TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   ) STRICT;`,
 ];
