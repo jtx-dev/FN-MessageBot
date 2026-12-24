@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGateway, type Gateway } from '../../src/main/discord/gateway.ts';
-import { CHANNELS, FakeDiscord, GUILD_ID, ROLE_ID, VALID_TOKEN } from '../support/fake-discord.ts';
+import {
+  CHANNELS,
+  EMOJI_ID,
+  FakeDiscord,
+  GUILD_ID,
+  MEMBER_ID,
+  ROLE_ID,
+  VALID_TOKEN,
+} from '../support/fake-discord.ts';
 
 let discord: FakeDiscord;
 let gateway: Gateway;
@@ -67,6 +75,17 @@ describe('createGateway', () => {
       mentionable: true,
     });
     expect(gateway.getCatalog('999999999999999999')).toBeNull();
+  });
+
+  it('finds members by name and by ID', async () => {
+    await gateway.login(VALID_TOKEN);
+    const ana = { id: MEMBER_ID, name: 'Ana TFT' };
+    expect(await gateway.searchMembers(GUILD_ID, 'an')).toEqual([ana]);
+    expect(await gateway.searchMembers(GUILD_ID, 'zzz')).toEqual([]);
+    expect(await gateway.getMember(GUILD_ID, MEMBER_ID)).toEqual(ana);
+    expect(gateway.getCatalog(GUILD_ID)?.emojis).toEqual([
+      { id: EMOJI_ID, name: 'zenshin', animated: false },
+    ]);
   });
 
   it('classifies a rejected token', async () => {

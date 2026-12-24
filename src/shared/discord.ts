@@ -43,7 +43,26 @@ export interface RoleSummary {
   mentionable: boolean;
 }
 
+export interface EmojiSummary {
+  id: string;
+  name: string;
+  animated: boolean;
+}
+
+export interface MemberSummary {
+  id: string;
+  name: string;
+}
+
+export const memberSearchSchema = z.object({
+  guildId: snowflakeSchema,
+  query: z.string().trim().min(1).max(100),
+});
+
+export const memberLookupSchema = z.object({ guildId: snowflakeSchema, userId: snowflakeSchema });
+
 export interface GuildCatalog {
   channels: ChannelSummary[];
   roles: RoleSummary[];
+  emojis: EmojiSummary[];
 }

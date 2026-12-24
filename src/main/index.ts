@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -13,8 +14,15 @@ import {
 } from 'electron';
 import { z } from 'zod';
 import { themeSchema, type AppInfo } from '../shared/app.ts';
-import { destinationSchema, snowflakeSchema } from '../shared/discord.ts';
+import {
+  destinationSchema,
+  memberLookupSchema,
+  memberSearchSchema,
+  snowflakeSchema,
+} from '../shared/discord.ts';
 import { IPC, PUSH } from '../shared/ipc.ts';
+import { LIMITS } from '../shared/limits.ts';
+import { messageDraftSchema } from '../shared/message.ts';
 import { ConnectionManager } from './discord/connection.ts';
 import { createGateway } from './discord/gateway.ts';
 import { createHandle } from './ipc/register.ts';
@@ -22,10 +30,13 @@ import { createLogger } from './logger.ts';
 import {
   APP_ORIGIN,
   APP_SCHEME,
-  CONTENT_SECURITY_POLICY,
+  contentSecurityPolicy,
   hasOrigin,
+  parseAssetUrl,
   resolveBundledFile,
 } from './security.ts';
+import { AssetStore } from './storage/assets.ts';
+import { DraftStore } from './storage/drafts.ts';
 import { openDatabase, schemaVersion, sqliteVersion } from './storage/database.ts';
 import { SettingsStore } from './storage/settings.ts';
 import { TokenVault } from './storage/token-vault.ts';
@@ -41,20 +52,32 @@ const discordApiUrl = app.isPackaged ? undefined : process.env['FN_DISCORD_API']
 
 let mainWindow: BrowserWindow | undefined;
 
-function serveBundledFiles(): void {
-  const root = join(import.meta.dirname, '../renderer');
-  protocol.handle(APP_SCHEME, async (request) => {
-    const file = resolveBundledFile(root, request.url);
-    if (!file) return new Response(null, { status: 404 });
-    try {
-      const response = await net.fetch(pathToFileURL(file).href);
-      const headers = new Headers(response.headers);
-      headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
-      headers.set('X-Content-Type-Options', 'nosniff');
+async function serveFile(path: string, contentType?: string): Promise<Response> {
+  try {
+    const response = await net.fetch(pathToFileURL(path).href);
+    const headers = new Headers(response.headers);
+    if (contentType) headers.set('Content-Type', contentType);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    if (!headers.get('Content-Type')?.startsWith('text/html')) {
       return new Response(response.body, { status: response.status, headers });
-    } catch {
-      return new Response(null, { status: 404 });
     }
+    const nonce = randomBytes(16).toString('base64');
+    headers.set('Content-Security-Policy', contentSecurityPolicy(nonce));
+    headers.delete('Content-Length');
+    return new Response((await response.text()).replace('__CSP_NONCE__', nonce), { headers });
+  } catch {
+    return new Response(null, { status: 404 });
+  }
+}
+
+function serveAppScheme(assets: AssetStore): void {
+  const root = join(import.meta.dirname, '../renderer');
+  protocol.handle(APP_SCHEME, (request) => {
+    const hash = parseAssetUrl(request.url);
+    const mime = hash && assets.mime(hash);
+    if (hash && mime?.startsWith('image/')) return serveFile(assets.path(hash), mime);
+    const file = resolveBundledFile(root, request.url);
+    return file ? serveFile(file) : new Response(null, { status: 404 });
   });
 }
 
@@ -66,6 +89,8 @@ function start(): void {
   const userData = app.getPath('userData');
   const db = openDatabase(join(userData, 'fn-messagebot.db'));
   const settings = new SettingsStore(db);
+  const drafts = new DraftStore(db);
+  const assets = new AssetStore(join(userData, 'assets'), db);
   let catalogTimer: NodeJS.Timeout | undefined;
   const connection = new ConnectionManager({
     createGateway: (events) => createGateway(events, discordApiUrl),
@@ -117,11 +142,30 @@ function start(): void {
   handle(IPC.listGuilds, z.undefined(), () => connection.listGuilds());
   handle(IPC.getCatalog, snowflakeSchema, (guildId) => connection.getCatalog(guildId));
 
+  handle(IPC.searchMembers, memberSearchSchema, ({ guildId, query }) =>
+    connection.searchMembers(guildId, query),
+  );
+  handle(IPC.getMember, memberLookupSchema, ({ guildId, userId }) =>
+    connection.getMember(guildId, userId),
+  );
+  handle(IPC.loadDraft, z.undefined(), () => drafts.load());
+  handle(IPC.saveDraft, messageDraftSchema, (draft) => {
+    drafts.save(draft);
+  });
+  handle(
+    IPC.addAsset,
+    z.object({
+      name: z.string().min(1).max(1000),
+      data: z.instanceof(Uint8Array).refine(({ byteLength }) => byteLength <= LIMITS.fileBytes),
+    }),
+    ({ name, data }) => assets.add(name, data),
+  );
+
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
     callback(false);
   });
-  if (!devUrl) serveBundledFiles();
+  serveAppScheme(assets);
   if (app.isPackaged) Menu.setApplicationMenu(null);
   mainWindow = createMainWindow(startUrl, trustedOrigin, settings.getTheme());
   void connection.start();

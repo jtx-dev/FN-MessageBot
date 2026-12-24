@@ -10,6 +10,7 @@ import {
   PermissionFlagsBits,
   type Guild,
   type GuildBasedChannel,
+  type GuildMember,
 } from 'discord.js';
 import type {
   ChannelPermission,
@@ -17,6 +18,7 @@ import type {
   ConnectionFailure,
   GuildCatalog,
   GuildSummary,
+  MemberSummary,
 } from '../../shared/discord.ts';
 
 const READY_TIMEOUT_MS = 30_000;
@@ -36,6 +38,8 @@ export interface Gateway {
   destroy(): Promise<void>;
   listGuilds(): GuildSummary[];
   getCatalog(guildId: string): GuildCatalog | null;
+  searchMembers(guildId: string, query: string): Promise<MemberSummary[]>;
+  getMember(guildId: string, userId: string): Promise<MemberSummary | null>;
 }
 
 export class GatewayError extends Error {
@@ -103,6 +107,9 @@ export function createGateway(events: GatewayEvents, apiUrl?: string): Gateway {
     Events.GuildRoleCreate,
     Events.GuildRoleDelete,
     Events.GuildRoleUpdate,
+    Events.GuildEmojiCreate,
+    Events.GuildEmojiDelete,
+    Events.GuildEmojiUpdate,
   ]) {
     client.on(name as string, () => {
       events.onCatalogChange();
@@ -143,8 +150,21 @@ export function createGateway(events: GatewayEvents, apiUrl?: string): Gateway {
       // `guild.available` can stay false after loading. A loaded server always has roles.
       return guild?.roles.cache.size ? readCatalog(guild) : null;
     },
+    async searchMembers(guildId, query) {
+      const found = await client.guilds.cache.get(guildId)?.members.search({ query, limit: 10 });
+      return found?.map(summarizeMember) ?? [];
+    },
+    async getMember(guildId, userId) {
+      const member = await client.guilds.cache.get(guildId)?.members.fetch(userId);
+      return member ? summarizeMember(member) : null;
+    },
   };
 }
+
+const summarizeMember = ({ id, displayName }: GuildMember): MemberSummary => ({
+  id,
+  name: displayName,
+});
 
 function readCatalog(guild: Guild): GuildCatalog {
   const channels = [...guild.channels.cache.values()]
@@ -161,7 +181,10 @@ function readCatalog(guild: Guild): GuildCatalog {
         : null,
       mentionable: role.mentionable,
     }));
-  return { channels, roles };
+  const emojis = [...guild.emojis.cache.values()]
+    .filter(({ available }) => available !== false)
+    .map(({ id, name, animated }) => ({ id, name, animated }));
+  return { channels, roles, emojis };
 }
 
 /** Follows the order of the Discord sidebar: category, channel, then its threads. */

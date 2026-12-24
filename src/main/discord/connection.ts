@@ -4,6 +4,7 @@ import type {
   ConnectResult,
   GuildCatalog,
   GuildSummary,
+  MemberSummary,
 } from '../../shared/discord.ts';
 import type { Log } from '../logger.ts';
 import type { TokenVault } from '../storage/token-vault.ts';
@@ -99,6 +100,23 @@ export class ConnectionManager {
 
   getCatalog(guildId: string): GuildCatalog | null {
     return this.#active?.getCatalog(guildId) ?? null;
+  }
+
+  async searchMembers(guildId: string, query: string): Promise<MemberSummary[] | null> {
+    try {
+      return (await this.#active?.searchMembers(guildId, query)) ?? null;
+    } catch (error) {
+      this.#deps.log('member-search-failed', toGatewayError(error).message);
+      return null;
+    }
+  }
+
+  async getMember(guildId: string, userId: string): Promise<MemberSummary | null> {
+    try {
+      return (await this.#active?.getMember(guildId, userId)) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   async #reconnect(): Promise<void> {

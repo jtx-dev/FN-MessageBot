@@ -4,6 +4,17 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-24
+
+### Añadido
+
+- Editor con el formato de Discord, barra de herramientas y atajos de teclado.
+- Menciones de personas, roles y canales, emojis y fechas, mostrados por su nombre.
+- Embeds con color de borde, autor, campos, imágenes, pie y fecha.
+- Imágenes y archivos por selección, arrastre o pegado, y botones de enlace.
+- Vista previa en vivo, en oscuro y en claro, con aviso de los límites de Discord.
+- Guardado automático del borrador y opción de deshacer al eliminar.
+
 ## [0.1.0] - 2026-12-24
 
 ### Añadido
