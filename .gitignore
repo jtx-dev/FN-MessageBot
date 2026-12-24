@@ -1,0 +1,16 @@
+# Dependencias y compilación
+node_modules/
+dist/
+out/
+release/
+coverage/
+*.tsbuildinfo
+
+# Secretos y datos locales
+.env*
+*.db*
+*.log
+
+# Archivos de trabajo locales
+.claude/settings.local.json
+PLAN_IMPLEMENTACION.md
