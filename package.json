@@ -1,7 +1,7 @@
 {
   "name": "fn-messagebot",
   "productName": "FN-MessageBot",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "App de escritorio para componer, enviar y programar mensajes de Discord",
   "license": "MIT",
