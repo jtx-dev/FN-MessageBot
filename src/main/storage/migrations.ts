@@ -15,4 +15,14 @@ export const MIGRATIONS: readonly string[] = [
      data TEXT NOT NULL,
      updated_at INTEGER NOT NULL
    ) STRICT;`,
+  `CREATE TABLE sent_messages (
+     message_id TEXT PRIMARY KEY NOT NULL,
+     guild_id TEXT NOT NULL,
+     channel_id TEXT NOT NULL,
+     draft TEXT NOT NULL,
+     notify TEXT NOT NULL,
+     origin TEXT NOT NULL,
+     sent_at INTEGER NOT NULL
+   ) STRICT;
+   CREATE INDEX sent_messages_by_date ON sent_messages (sent_at DESC);`,
 ];

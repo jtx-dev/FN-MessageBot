@@ -1,5 +1,5 @@
 import { CHANNELS, MEMBER_ID, ROLE_ID } from '../support/fake-discord.ts';
-import { expect, test } from '../support/app.ts';
+import { expect, suggestions, test } from '../support/app.ts';
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8Dwn4GBgYEBAA0FAwH8n3nBAAAAAElFTkSuQmCC',
@@ -27,7 +27,7 @@ test('composes a complete message and restores it after a restart', async ({ dri
     [':trofeo', '🏆'],
   ] as const) {
     await page.keyboard.type(typed);
-    await page.getByRole('option', { name: choice }).first().click();
+    await suggestions(page).filter({ hasText: choice }).first().click();
   }
   await expect(preview.locator('.dc-mention')).toHaveText([
     '@Jugadores',
@@ -121,10 +121,10 @@ test('explains a refused member search and accepts an ID', async ({ driver }) =>
   await driver.setUp(page);
   await page.getByRole('textbox', { name: 'Mensaje', exact: true }).click();
   await page.keyboard.type('@zz');
-  await expect(page.getByRole('option', { name: /No se pueden buscar personas/ })).toBeVisible();
+  await expect(suggestions(page).filter({ hasText: 'No se pueden buscar personas' })).toBeVisible();
   await page.keyboard.press('Control+a');
   await page.keyboard.type(`@${MEMBER_ID}`);
-  await page.getByRole('option').first().click();
+  await suggestions(page).filter({ hasText: MEMBER_ID }).first().click();
   await expect(page.locator('.dc-mention')).toHaveText('@Ana TFT');
 });
 

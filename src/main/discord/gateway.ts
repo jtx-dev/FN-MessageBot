@@ -8,6 +8,9 @@ import {
   GatewayIntentBits,
   HTTPError,
   PermissionFlagsBits,
+  Routes,
+  type RESTPostAPIChannelMessageJSONBody,
+  type RESTPostAPIChannelMessageResult,
   type Guild,
   type GuildBasedChannel,
   type GuildMember,
@@ -22,6 +25,8 @@ import type {
 } from '../../shared/discord.ts';
 
 const READY_TIMEOUT_MS = 30_000;
+/** Long enough to upload 25 MiB over a slow connection. */
+const REQUEST_TIMEOUT_MS = 120_000;
 const AUTHENTICATION_FAILED = 4004;
 
 export interface GatewayEvents {
@@ -32,6 +37,12 @@ export interface GatewayEvents {
   onError(detail: string): void;
 }
 
+export interface OutgoingFile {
+  name: string;
+  contentType: string;
+  data: Buffer;
+}
+
 export interface Gateway {
   /** Resolves with the bot name once the server list is available. */
   login(token: string): Promise<string>;
@@ -40,6 +51,12 @@ export interface Gateway {
   getCatalog(guildId: string): GuildCatalog | null;
   searchMembers(guildId: string, query: string): Promise<MemberSummary[]>;
   getMember(guildId: string, userId: string): Promise<MemberSummary | null>;
+  /** Returns the ID of the published message. */
+  post(
+    channelId: string,
+    body: RESTPostAPIChannelMessageJSONBody,
+    files: OutgoingFile[],
+  ): Promise<string>;
 }
 
 export class GatewayError extends Error {
@@ -67,7 +84,7 @@ export function toGatewayError(error: unknown): GatewayError {
 export function createGateway(events: GatewayEvents, apiUrl?: string): Gateway {
   const client = new Client({
     intents: [GatewayIntentBits.Guilds],
-    ...(apiUrl ? { rest: { api: apiUrl } } : {}),
+    rest: { timeout: REQUEST_TIMEOUT_MS, ...(apiUrl ? { api: apiUrl } : {}) },
   });
 
   client.on(Events.Error, (error) => {
@@ -158,6 +175,13 @@ export function createGateway(events: GatewayEvents, apiUrl?: string): Gateway {
       const member = await client.guilds.cache.get(guildId)?.members.fetch(userId);
       return member ? summarizeMember(member) : null;
     },
+    async post(channelId, body, files) {
+      const message = (await client.rest.post(Routes.channelMessages(channelId), {
+        body,
+        files,
+      })) as RESTPostAPIChannelMessageResult;
+      return message.id;
+    },
   };
 }
 
@@ -221,5 +245,6 @@ function summarizeChannel(channel: GuildBasedChannel): ChannelSummary | null {
     missingPermissions: (Object.keys(required) as ChannelPermission[]).filter(
       (key) => !granted?.has(required[key]),
     ),
+    canMentionEveryone: granted?.has(PermissionFlagsBits.MentionEveryone) ?? false,
   };
 }

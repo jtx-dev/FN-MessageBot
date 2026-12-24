@@ -8,6 +8,7 @@ import type {
 } from '../../shared/discord.ts';
 import type { Log } from '../logger.ts';
 import type { TokenVault } from '../storage/token-vault.ts';
+import { NotConnectedError } from './send-errors.ts';
 import { toGatewayError, type Gateway, type GatewayEvents } from './gateway.ts';
 
 const RETRY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000];
@@ -117,6 +118,10 @@ export class ConnectionManager {
     } catch {
       return null;
     }
+  }
+
+  post(...args: Parameters<Gateway['post']>): Promise<string> {
+    return this.#active?.post(...args) ?? Promise.reject(new NotConnectedError());
   }
 
   async #reconnect(): Promise<void> {

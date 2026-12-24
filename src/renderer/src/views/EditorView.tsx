@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { GuildCatalog } from '../../../shared/discord.ts';
+import type { Destination, GuildCatalog } from '../../../shared/discord.ts';
 import { LIMITS } from '../../../shared/limits.ts';
 import {
   embedLength,
@@ -18,17 +18,20 @@ import { MarkdownEditor } from '../editor/MarkdownEditor.tsx';
 import { Counter, ProblemsContext, ProblemText } from '../editor/problems.tsx';
 import { useEditor } from '../editor/store.ts';
 import { MessagePreview } from '../preview/MessagePreview.tsx';
+import { SendPanel } from '../sending/SendPanel.tsx';
 import { DirectoryContext, useServerDirectory } from '../server/directory.ts';
 
 interface Props {
-  guildId: string;
+  /** Null only if the settings were lost while the bot is offline. */
+  destination: Destination | null;
+  connected: boolean;
   catalog: GuildCatalog | null;
   botName: string;
 }
 
-export function EditorView({ guildId, catalog, botName }: Props) {
+export function EditorView({ destination, connected, catalog, botName }: Props) {
   const { draft, saveFailed, removed, load, update, remove, undoRemoval } = useEditor();
-  const directory = useServerDirectory(guildId, catalog);
+  const directory = useServerDirectory(destination?.guildId ?? '', catalog);
   const [previewTheme, setPreviewTheme] = useState<'dark' | 'light'>('dark');
   const [fileError, setFileError] = useState<string>();
   const problems = useMemo(() => (draft ? findProblems(draft) : []), [draft]);
@@ -144,34 +147,44 @@ export function EditorView({ guildId, catalog, botName }: Props) {
             />
             <ButtonsEditor rows={draft.buttonRows} />
           </div>
-          <section
-            aria-label="Vista previa"
-            className="flex min-w-0 flex-col gap-4 overflow-y-auto border-l border-line p-6"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Vista previa</h2>
-              <button
-                type="button"
-                className={`${SECONDARY} text-sm`}
-                onClick={() => {
-                  setPreviewTheme(previewTheme === 'dark' ? 'light' : 'dark');
-                }}
-              >
-                {previewTheme === 'dark' ? 'Ver en claro' : 'Ver en oscuro'}
-              </button>
-            </div>
-            <MessagePreview draft={draft} botName={botName} theme={previewTheme} />
-            {problems.length > 0 && (
-              <div className="text-sm">
-                <h3 className="mb-2 font-semibold text-danger">Corrige esto antes de enviar</h3>
-                <ul className="flex list-disc flex-col gap-1 pl-5">
-                  {problems.map(({ path, message }) => (
-                    <li key={path + message}>{message}</li>
-                  ))}
-                </ul>
+          <div className="flex h-full min-h-0 min-w-0 flex-col border-l border-line">
+            <section
+              aria-label="Vista previa"
+              className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6"
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">Vista previa</h2>
+                <button
+                  type="button"
+                  className={`${SECONDARY} text-sm`}
+                  onClick={() => {
+                    setPreviewTheme(previewTheme === 'dark' ? 'light' : 'dark');
+                  }}
+                >
+                  {previewTheme === 'dark' ? 'Ver en claro' : 'Ver en oscuro'}
+                </button>
               </div>
+              <MessagePreview draft={draft} botName={botName} theme={previewTheme} />
+              {problems.length > 0 && (
+                <div className="text-sm">
+                  <h3 className="mb-2 font-semibold text-danger">Corrige esto antes de enviar</h3>
+                  <ul className="flex list-disc flex-col gap-1 pl-5">
+                    {problems.map(({ path, message }) => (
+                      <li key={path + message}>{message}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+            {destination && (
+              <SendPanel
+                draft={draft}
+                destination={destination}
+                connected={connected}
+                hasProblems={problems.length > 0}
+              />
             )}
-          </section>
+          </div>
           {removed && (
             <div
               role="status"

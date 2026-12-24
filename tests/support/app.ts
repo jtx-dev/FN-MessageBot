@@ -20,7 +20,10 @@ export class AppDriver {
       args: ['.', `--user-data-dir=${this.userData}`],
       env: { ...(process.env as Record<string, string>), FN_DISCORD_API: this.discord.apiUrl },
     });
-    return this.#app.firstWindow();
+    const page = await this.#app.firstWindow();
+    // The Playwright setting does not reach Electron windows.
+    page.setDefaultTimeout(5_000);
+    return page;
   }
 
   async close(): Promise<void> {
@@ -36,6 +39,10 @@ export class AppDriver {
     await expect(page.getByRole('heading', { name: 'Editor' })).toBeVisible();
   }
 }
+
+/** The suggestions of the text editor, apart from the options of any dropdown. */
+export const suggestions = (page: Page) =>
+  page.locator('.cm-tooltip-autocomplete').getByRole('option');
 
 export const test = base.extend<{ driver: AppDriver }>({
   // Playwright requires the destructuring pattern even when it is empty.

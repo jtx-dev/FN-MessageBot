@@ -44,6 +44,7 @@ describe('createGateway', () => {
         kind: 'text',
         parentName: null,
         missingPermissions: ['send'],
+        canMentionEveryone: false,
       },
       {
         id: CHANNELS.tests,
@@ -51,6 +52,7 @@ describe('createGateway', () => {
         kind: 'text',
         parentName: 'Comunidad',
         missingPermissions: [],
+        canMentionEveryone: false,
       },
       {
         id: CHANNELS.thread,
@@ -58,6 +60,7 @@ describe('createGateway', () => {
         kind: 'thread',
         parentName: 'bot-pruebas',
         missingPermissions: [],
+        canMentionEveryone: false,
       },
       {
         id: CHANNELS.news,
@@ -65,6 +68,7 @@ describe('createGateway', () => {
         kind: 'announcement',
         parentName: 'Comunidad',
         missingPermissions: [],
+        canMentionEveryone: false,
       },
     ]);
     expect(catalog?.roles.map(({ name }) => name)).toEqual(['Bot', 'Jugadores']);

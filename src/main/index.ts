@@ -23,8 +23,10 @@ import {
 import { IPC, PUSH } from '../shared/ipc.ts';
 import { LIMITS } from '../shared/limits.ts';
 import { messageDraftSchema } from '../shared/message.ts';
+import { sendRequestSchema } from '../shared/sending.ts';
 import { ConnectionManager } from './discord/connection.ts';
 import { createGateway } from './discord/gateway.ts';
+import { MessageSender } from './discord/sender.ts';
 import { createHandle } from './ipc/register.ts';
 import { createLogger } from './logger.ts';
 import {
@@ -38,6 +40,7 @@ import {
 import { AssetStore } from './storage/assets.ts';
 import { DraftStore } from './storage/drafts.ts';
 import { openDatabase, schemaVersion, sqliteVersion } from './storage/database.ts';
+import { SentMessageStore } from './storage/sent-messages.ts';
 import { SettingsStore } from './storage/settings.ts';
 import { TokenVault } from './storage/token-vault.ts';
 import { createMainWindow } from './window.ts';
@@ -91,11 +94,13 @@ function start(): void {
   const settings = new SettingsStore(db);
   const drafts = new DraftStore(db);
   const assets = new AssetStore(join(userData, 'assets'), db);
+  const sentMessages = new SentMessageStore(db);
+  const log = createLogger(join(userData, 'fn-messagebot.log'));
   let catalogTimer: NodeJS.Timeout | undefined;
   const connection = new ConnectionManager({
     createGateway: (events) => createGateway(events, discordApiUrl),
     vault: new TokenVault(join(userData, 'token.bin'), safeStorage),
-    log: createLogger(join(userData, 'fn-messagebot.log')),
+    log,
     onStateChange: (state) => {
       push(PUSH.connection, state);
     },
@@ -106,6 +111,16 @@ function start(): void {
         push(PUSH.catalog);
       }, 200);
     },
+  });
+  const sender = new MessageSender({
+    getCatalog: (guildId) => connection.getCatalog(guildId),
+    getDestination: () => settings.getDestination(),
+    post: (channelId, body, files) => connection.post(channelId, body, files),
+    assetPath: (hash) => assets.path(hash),
+    record: (message) => {
+      sentMessages.add(message);
+    },
+    log,
   });
   app.on('will-quit', () => {
     clearTimeout(catalogTimer);
@@ -160,6 +175,8 @@ function start(): void {
     }),
     ({ name, data }) => assets.add(name, data),
   );
+
+  handle(IPC.sendMessage, sendRequestSchema, (request) => sender.send(request));
 
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {

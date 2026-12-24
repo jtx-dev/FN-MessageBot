@@ -4,6 +4,16 @@ Este archivo sigue el formato de [Keep a Changelog](https://keepachangelog.com/e
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-24
+
+### Añadido
+
+- Envío al canal de pruebas, que nunca avisa a nadie.
+- Envío a cualquier canal, con un resumen previo para elegir a quién se avisa.
+- Confirmación adicional para @everyone y @here.
+- Aviso de los permisos que faltan y explicación de cada error.
+- Protección contra mensajes duplicados al reintentar.
+
 ## [0.2.0] - 2026-12-24
 
 ### Añadido
