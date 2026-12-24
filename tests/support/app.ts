@@ -26,6 +26,14 @@ export class AppDriver {
     return page;
   }
 
+  /** Answers the system file dialogs, which cannot be controlled from a test. */
+  async answerFileDialogs(path: string): Promise<void> {
+    await this.#app?.evaluate(({ dialog }, filePath) => {
+      dialog.showSaveDialog = () => Promise.resolve({ canceled: false, filePath });
+      dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [filePath] });
+    }, path);
+  }
+
   async close(): Promise<void> {
     await this.#app?.close();
     this.#app = undefined;

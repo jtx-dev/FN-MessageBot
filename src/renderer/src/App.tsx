@@ -6,6 +6,7 @@ import { ConnectionSettings } from './views/ConnectionSettings.tsx';
 import { EditorView } from './views/EditorView.tsx';
 import { PendingView } from './views/PendingView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
+import { TemplatesView } from './views/TemplatesView.tsx';
 import { SetupView } from './views/SetupView.tsx';
 
 const SECTIONS = ['Editor', 'Plantillas', 'Programados', 'Historial', 'Ajustes'] as const;
@@ -92,6 +93,12 @@ export function App() {
                 <ConnectionSettings state={state} connection={connection} />
                 <SettingsView info={info} onThemeChange={(next) => void changeTheme(next)} />
               </div>
+            ) : section === 'Plantillas' ? (
+              <TemplatesView
+                onOpen={() => {
+                  setSection('Editor');
+                }}
+              />
             ) : (
               <PendingView />
             )}

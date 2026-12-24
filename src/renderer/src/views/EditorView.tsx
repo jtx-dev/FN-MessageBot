@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Destination, GuildCatalog } from '../../../shared/discord.ts';
 import { LIMITS } from '../../../shared/limits.ts';
-import {
-  embedLength,
-  emptyDraft,
-  isDraftEmpty,
-  newAttachment,
-  newEmbed,
-} from '../../../shared/message.ts';
+import { embedLength, isDraftEmpty, newAttachment, newEmbed } from '../../../shared/message.ts';
 import { findProblems } from '../../../shared/validation.ts';
 import { SECONDARY } from '../connection/ui.ts';
 import { AttachmentsEditor } from '../editor/AttachmentsEditor.tsx';
@@ -19,6 +13,7 @@ import { Counter, ProblemsContext, ProblemText } from '../editor/problems.tsx';
 import { useEditor } from '../editor/store.ts';
 import { MessagePreview } from '../preview/MessagePreview.tsx';
 import { SendPanel } from '../sending/SendPanel.tsx';
+import { SaveTemplate } from '../templates/SaveTemplate.tsx';
 import { DirectoryContext, useServerDirectory } from '../server/directory.ts';
 
 interface Props {
@@ -30,7 +25,7 @@ interface Props {
 }
 
 export function EditorView({ destination, connected, catalog, botName }: Props) {
-  const { draft, saveFailed, removed, load, update, remove, undoRemoval } = useEditor();
+  const { draft, saveFailed, removed, load, update, clear, undoRemoval } = useEditor();
   const directory = useServerDirectory(destination?.guildId ?? '', catalog);
   const [previewTheme, setPreviewTheme] = useState<'dark' | 'light'>('dark');
   const [fileError, setFileError] = useState<string>();
@@ -84,12 +79,13 @@ export function EditorView({ destination, connected, catalog, botName }: Props) 
                 className={`${SECONDARY} text-sm`}
                 disabled={isDraftEmpty(draft)}
                 onClick={() => {
-                  remove('Mensaje vaciado', emptyDraft);
+                  clear();
                 }}
               >
                 Vaciar
               </button>
             </div>
+            <SaveTemplate draft={draft} empty={isDraftEmpty(draft)} />
             {saveFailed && (
               <p role="alert" className="text-danger">
                 No se pudo guardar el borrador. Los últimos cambios se perderán si cierras la
